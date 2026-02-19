@@ -1,3 +1,4 @@
+// Package main demonstrates wildcard topic subscriptions.
 package main
 
 import (
@@ -6,6 +7,7 @@ import (
 	"github.com/devaloi/eventbus"
 )
 
+// Event represents a generic event with action and data.
 type Event struct {
 	Action string
 	Data   string
@@ -13,7 +15,7 @@ type Event struct {
 
 func main() {
 	bus := eventbus.New()
-	defer bus.Close()
+	defer func() { _ = bus.Close() }()
 
 	// Single-segment wildcard: matches user.created, user.updated, etc.
 	eventbus.Subscribe[Event](bus, "user.*", func(e Event) error {
@@ -27,8 +29,8 @@ func main() {
 		return nil
 	})
 
-	eventbus.Publish(bus, "user.created", Event{Action: "created", Data: "alice"})
-	eventbus.Publish(bus, "user.updated", Event{Action: "updated", Data: "alice"})
-	eventbus.Publish(bus, "order.created", Event{Action: "created", Data: "ORD-001"})
-	eventbus.Publish(bus, "order.item.added", Event{Action: "item.added", Data: "SKU-42"})
+	_ = eventbus.Publish(bus, "user.created", Event{Action: "created", Data: "alice"})
+	_ = eventbus.Publish(bus, "user.updated", Event{Action: "updated", Data: "alice"})
+	_ = eventbus.Publish(bus, "order.created", Event{Action: "created", Data: "ORD-001"})
+	_ = eventbus.Publish(bus, "order.item.added", Event{Action: "item.added", Data: "SKU-42"})
 }

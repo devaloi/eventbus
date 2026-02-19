@@ -8,7 +8,7 @@ import (
 
 func TestSyncDeliveryBlocks(t *testing.T) {
 	bus := New()
-	defer bus.Close()
+	defer func() { _ = bus.Close() }()
 
 	var delivered atomic.Bool
 	Subscribe[testEvent](bus, "test", func(_ testEvent) error {
@@ -17,7 +17,7 @@ func TestSyncDeliveryBlocks(t *testing.T) {
 		return nil
 	})
 
-	Publish(bus, "test", testEvent{Name: "sync"})
+	_ = Publish(bus, "test", testEvent{Name: "sync"})
 	if !delivered.Load() {
 		t.Fatal("sync delivery should block until handler completes")
 	}
@@ -25,7 +25,7 @@ func TestSyncDeliveryBlocks(t *testing.T) {
 
 func TestAsyncDeliveryNonBlocking(t *testing.T) {
 	bus := New()
-	defer bus.Close()
+	defer func() { _ = bus.Close() }()
 
 	started := make(chan struct{})
 	done := make(chan struct{})
@@ -36,7 +36,7 @@ func TestAsyncDeliveryNonBlocking(t *testing.T) {
 		return nil
 	}, Async())
 
-	Publish(bus, "test", testEvent{Name: "async"})
+	_ = Publish(bus, "test", testEvent{Name: "async"})
 
 	select {
 	case <-started:
@@ -53,7 +53,7 @@ func TestAsyncDeliveryNonBlocking(t *testing.T) {
 
 func TestAsyncWorkerPool(t *testing.T) {
 	bus := New(WithAsyncWorkers(2), WithBufferSize(100))
-	defer bus.Close()
+	defer func() { _ = bus.Close() }()
 
 	var count atomic.Int32
 	for range 10 {
@@ -63,7 +63,7 @@ func TestAsyncWorkerPool(t *testing.T) {
 		}, Async())
 	}
 
-	Publish(bus, "test", testEvent{Name: "pool"})
+	_ = Publish(bus, "test", testEvent{Name: "pool"})
 
 	deadline := time.After(5 * time.Second)
 	for count.Load() < 10 {
@@ -78,7 +78,7 @@ func TestAsyncWorkerPool(t *testing.T) {
 
 func TestMixedSyncAsync(t *testing.T) {
 	bus := New()
-	defer bus.Close()
+	defer func() { _ = bus.Close() }()
 
 	var syncDone atomic.Bool
 	var asyncDone atomic.Int32
@@ -93,7 +93,7 @@ func TestMixedSyncAsync(t *testing.T) {
 		return nil
 	}, Async())
 
-	Publish(bus, "test", testEvent{Name: "mixed"})
+	_ = Publish(bus, "test", testEvent{Name: "mixed"})
 	if !syncDone.Load() {
 		t.Fatal("sync subscriber should have been called")
 	}

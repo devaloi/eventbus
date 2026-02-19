@@ -9,7 +9,7 @@ import (
 
 func TestOnceSubscription(t *testing.T) {
 	bus := New()
-	defer bus.Close()
+	defer func() { _ = bus.Close() }()
 
 	var count atomic.Int32
 	Subscribe[testEvent](bus, "test", func(_ testEvent) error {
@@ -17,9 +17,9 @@ func TestOnceSubscription(t *testing.T) {
 		return nil
 	}, Once())
 
-	Publish(bus, "test", testEvent{Name: "first"})
-	Publish(bus, "test", testEvent{Name: "second"})
-	Publish(bus, "test", testEvent{Name: "third"})
+	_ = Publish(bus, "test", testEvent{Name: "first"})
+	_ = Publish(bus, "test", testEvent{Name: "second"})
+	_ = Publish(bus, "test", testEvent{Name: "third"})
 
 	if count.Load() != 1 {
 		t.Fatalf("expected Once to fire exactly 1 time, got %d", count.Load())
@@ -28,7 +28,7 @@ func TestOnceSubscription(t *testing.T) {
 
 func TestOnceWithMultipleSubscribers(t *testing.T) {
 	bus := New()
-	defer bus.Close()
+	defer func() { _ = bus.Close() }()
 
 	var onceCount, normalCount atomic.Int32
 	Subscribe[testEvent](bus, "test", func(_ testEvent) error {
@@ -40,8 +40,8 @@ func TestOnceWithMultipleSubscribers(t *testing.T) {
 		return nil
 	})
 
-	Publish(bus, "test", testEvent{Name: "a"})
-	Publish(bus, "test", testEvent{Name: "b"})
+	_ = Publish(bus, "test", testEvent{Name: "a"})
+	_ = Publish(bus, "test", testEvent{Name: "b"})
 
 	if onceCount.Load() != 1 {
 		t.Fatalf("once expected 1, got %d", onceCount.Load())
@@ -53,7 +53,7 @@ func TestOnceWithMultipleSubscribers(t *testing.T) {
 
 func TestCloseIsFinal(t *testing.T) {
 	bus := New()
-	bus.Close()
+	_ = bus.Close()
 
 	err := Publish(bus, "test", testEvent{Name: "after-close"})
 	if err == nil {
@@ -70,10 +70,10 @@ func TestCloseNoGoroutineLeak(t *testing.T) {
 	}, Async())
 
 	for range 100 {
-		Publish(bus, "test", testEvent{Name: "leak-test"})
+		_ = Publish(bus, "test", testEvent{Name: "leak-test"})
 	}
 
-	bus.Close()
+	_ = bus.Close()
 
 	// Allow goroutines to wind down
 	time.Sleep(50 * time.Millisecond)

@@ -9,12 +9,12 @@ import (
 func TestLoggingMiddleware(t *testing.T) {
 	var buf bytes.Buffer
 	bus := New()
-	defer bus.Close()
+	defer func() { _ = bus.Close() }()
 
 	bus.Use(LoggingMiddleware(&buf))
 	Subscribe[testEvent](bus, "test", func(_ testEvent) error { return nil })
 
-	Publish(bus, "test", testEvent{Name: "log"})
+	_ = Publish(bus, "test", testEvent{Name: "log"})
 
 	if !strings.Contains(buf.String(), "topic=test") {
 		t.Fatalf("expected log output, got %q", buf.String())
@@ -23,7 +23,7 @@ func TestLoggingMiddleware(t *testing.T) {
 
 func TestRecoveryMiddleware(t *testing.T) {
 	bus := New()
-	defer bus.Close()
+	defer func() { _ = bus.Close() }()
 
 	bus.Use(RecoveryMiddleware())
 
@@ -51,14 +51,14 @@ func TestRecoveryMiddleware(t *testing.T) {
 
 func TestMetricsMiddleware(t *testing.T) {
 	bus := New()
-	defer bus.Close()
+	defer func() { _ = bus.Close() }()
 
 	var m Metrics
 	bus.Use(MetricsMiddleware(&m))
 	Subscribe[testEvent](bus, "test", func(_ testEvent) error { return nil })
 
 	for range 5 {
-		Publish(bus, "test", testEvent{Name: "count"})
+		_ = Publish(bus, "test", testEvent{Name: "count"})
 	}
 
 	if m.EventCount.Load() != 5 {
@@ -71,7 +71,7 @@ func TestMetricsMiddleware(t *testing.T) {
 
 func TestMiddlewareOrdering(t *testing.T) {
 	bus := New()
-	defer bus.Close()
+	defer func() { _ = bus.Close() }()
 
 	var order []string
 	bus.Use(func(next HandlerFunc) HandlerFunc {
@@ -92,7 +92,7 @@ func TestMiddlewareOrdering(t *testing.T) {
 	})
 
 	Subscribe[testEvent](bus, "test", func(_ testEvent) error { return nil })
-	Publish(bus, "test", testEvent{Name: "order"})
+	_ = Publish(bus, "test", testEvent{Name: "order"})
 
 	expected := []string{"first-before", "second-before", "second-after", "first-after"}
 	if len(order) != len(expected) {

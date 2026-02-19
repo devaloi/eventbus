@@ -4,10 +4,10 @@ package eventbus
 type Option func(*busConfig)
 
 type busConfig struct {
-	asyncWorkers    int
-	bufferSize      int
-	deadLetterSize  int
-	historySize     int
+	asyncWorkers   int
+	bufferSize     int
+	deadLetterSize int
+	historySize    int
 }
 
 func defaultConfig() busConfig {

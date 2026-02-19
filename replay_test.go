@@ -7,10 +7,10 @@ import (
 
 func TestReplayLast(t *testing.T) {
 	bus := New(WithHistorySize(100))
-	defer bus.Close()
+	defer func() { _ = bus.Close() }()
 
 	for i := range 10 {
-		Publish(bus, "test", testEvent{Name: itoa(int64(i))})
+		_ = Publish(bus, "test", testEvent{Name: itoa(int64(i))})
 	}
 
 	var replayed []testEvent
@@ -29,11 +29,11 @@ func TestReplayLast(t *testing.T) {
 
 func TestReplaySince(t *testing.T) {
 	bus := New(WithHistorySize(100))
-	defer bus.Close()
+	defer func() { _ = bus.Close() }()
 
-	Publish(bus, "test", testEvent{Name: "old"})
+	_ = Publish(bus, "test", testEvent{Name: "old"})
 	time.Sleep(50 * time.Millisecond)
-	Publish(bus, "test", testEvent{Name: "recent"})
+	_ = Publish(bus, "test", testEvent{Name: "recent"})
 
 	var replayed []testEvent
 	Replay[testEvent](bus, "test", func(e testEvent) error {
@@ -51,11 +51,11 @@ func TestReplaySince(t *testing.T) {
 
 func TestReplayTopicFilter(t *testing.T) {
 	bus := New(WithHistorySize(100))
-	defer bus.Close()
+	defer func() { _ = bus.Close() }()
 
-	Publish(bus, "user.created", testEvent{Name: "user"})
-	Publish(bus, "order.created", testEvent{Name: "order"})
-	Publish(bus, "user.updated", testEvent{Name: "update"})
+	_ = Publish(bus, "user.created", testEvent{Name: "user"})
+	_ = Publish(bus, "order.created", testEvent{Name: "order"})
+	_ = Publish(bus, "user.updated", testEvent{Name: "update"})
 
 	var replayed []testEvent
 	Replay[testEvent](bus, "user.*", func(e testEvent) error {
@@ -70,10 +70,10 @@ func TestReplayTopicFilter(t *testing.T) {
 
 func TestReplayBufferOverflow(t *testing.T) {
 	bus := New(WithHistorySize(5))
-	defer bus.Close()
+	defer func() { _ = bus.Close() }()
 
 	for i := range 10 {
-		Publish(bus, "test", testEvent{Name: itoa(int64(i))})
+		_ = Publish(bus, "test", testEvent{Name: itoa(int64(i))})
 	}
 
 	var replayed []testEvent
@@ -92,10 +92,10 @@ func TestReplayBufferOverflow(t *testing.T) {
 
 func TestReplayAll(t *testing.T) {
 	bus := New(WithHistorySize(100))
-	defer bus.Close()
+	defer func() { _ = bus.Close() }()
 
 	for i := range 5 {
-		Publish(bus, "test", testEvent{Name: itoa(int64(i))})
+		_ = Publish(bus, "test", testEvent{Name: itoa(int64(i))})
 	}
 
 	var replayed []testEvent

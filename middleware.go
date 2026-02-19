@@ -35,7 +35,7 @@ func (b *EventBus) buildChain(final HandlerFunc) HandlerFunc {
 func LoggingMiddleware(w io.Writer) Middleware {
 	return func(next HandlerFunc) HandlerFunc {
 		return func(topic string, event any) error {
-			fmt.Fprintf(w, "eventbus: publish topic=%s type=%T\n", topic, event)
+			_, _ = fmt.Fprintf(w, "eventbus: publish topic=%s type=%T\n", topic, event)
 			return next(topic, event)
 		}
 	}
@@ -58,8 +58,8 @@ func RecoveryMiddleware() Middleware {
 
 // Metrics holds event bus metrics collected by MetricsMiddleware.
 type Metrics struct {
-	EventCount    atomic.Int64
-	TotalLatency  atomic.Int64
+	EventCount   atomic.Int64
+	TotalLatency atomic.Int64
 }
 
 // MetricsMiddleware counts events and tracks total latency in nanoseconds.

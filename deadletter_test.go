@@ -7,13 +7,13 @@ import (
 
 func TestDeadLetterOnError(t *testing.T) {
 	bus := New()
-	defer bus.Close()
+	defer func() { _ = bus.Close() }()
 
 	Subscribe[testEvent](bus, "test", func(_ testEvent) error {
 		return errors.New("handler failed")
 	})
 
-	Publish(bus, "test", testEvent{Name: "fail"})
+	_ = Publish(bus, "test", testEvent{Name: "fail"})
 
 	dls := bus.DeadLetters()
 	if len(dls) != 1 {
@@ -29,13 +29,13 @@ func TestDeadLetterOnError(t *testing.T) {
 
 func TestDeadLetterOnPanic(t *testing.T) {
 	bus := New()
-	defer bus.Close()
+	defer func() { _ = bus.Close() }()
 
 	Subscribe[testEvent](bus, "test", func(_ testEvent) error {
 		panic("explode")
 	})
 
-	Publish(bus, "test", testEvent{Name: "panic"})
+	_ = Publish(bus, "test", testEvent{Name: "panic"})
 
 	dls := bus.DeadLetters()
 	if len(dls) != 1 {
@@ -49,7 +49,7 @@ func TestDeadLetterOnPanic(t *testing.T) {
 
 func TestDeadLetterDoesNotStopOthers(t *testing.T) {
 	bus := New()
-	defer bus.Close()
+	defer func() { _ = bus.Close() }()
 
 	var called bool
 	Subscribe[testEvent](bus, "test", func(_ testEvent) error {
@@ -60,7 +60,7 @@ func TestDeadLetterDoesNotStopOthers(t *testing.T) {
 		return nil
 	})
 
-	Publish(bus, "test", testEvent{Name: "continue"})
+	_ = Publish(bus, "test", testEvent{Name: "continue"})
 
 	if !called {
 		t.Fatal("second subscriber should still be called")
@@ -73,14 +73,14 @@ func TestDeadLetterDoesNotStopOthers(t *testing.T) {
 
 func TestDeadLetterBufferOverflow(t *testing.T) {
 	bus := New(WithDeadLetterSize(3))
-	defer bus.Close()
+	defer func() { _ = bus.Close() }()
 
 	Subscribe[testEvent](bus, "test", func(e testEvent) error {
 		return errors.New(e.Name)
 	})
 
 	for i := range 5 {
-		Publish(bus, "test", testEvent{Name: itoa(int64(i))})
+		_ = Publish(bus, "test", testEvent{Name: itoa(int64(i))})
 	}
 
 	dls := bus.DeadLetters()

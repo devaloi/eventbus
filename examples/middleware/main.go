@@ -1,3 +1,4 @@
+// Package main demonstrates the middleware chain with metrics.
 package main
 
 import (
@@ -9,7 +10,7 @@ import (
 
 func main() {
 	bus := eventbus.New()
-	defer bus.Close()
+	defer func() { _ = bus.Close() }()
 
 	// Add middleware chain
 	bus.Use(eventbus.LoggingMiddleware(os.Stdout))
@@ -23,8 +24,8 @@ func main() {
 		return nil
 	})
 
-	eventbus.Publish(bus, "demo", "first event")
-	eventbus.Publish(bus, "demo", "second event")
+	_ = eventbus.Publish(bus, "demo", "first event")
+	_ = eventbus.Publish(bus, "demo", "second event")
 
 	fmt.Printf("\nmetrics: events=%d\n", metrics.EventCount.Load())
 }

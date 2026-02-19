@@ -12,7 +12,7 @@ type testEvent struct {
 
 func TestPublishSubscribe(t *testing.T) {
 	bus := New()
-	defer bus.Close()
+	defer func() { _ = bus.Close() }()
 
 	var received atomic.Value
 	Subscribe[testEvent](bus, "user.created", func(e testEvent) error {
@@ -33,7 +33,7 @@ func TestPublishSubscribe(t *testing.T) {
 
 func TestPublishNoSubscribers(t *testing.T) {
 	bus := New()
-	defer bus.Close()
+	defer func() { _ = bus.Close() }()
 
 	err := Publish(bus, "user.created", testEvent{Name: "bob"})
 	if err != nil {
@@ -43,7 +43,7 @@ func TestPublishNoSubscribers(t *testing.T) {
 
 func TestMultipleSubscribers(t *testing.T) {
 	bus := New()
-	defer bus.Close()
+	defer func() { _ = bus.Close() }()
 
 	var count atomic.Int32
 	for range 5 {
@@ -53,7 +53,7 @@ func TestMultipleSubscribers(t *testing.T) {
 		})
 	}
 
-	Publish(bus, "user.created", testEvent{Name: "charlie"})
+	_ = Publish(bus, "user.created", testEvent{Name: "charlie"})
 	if count.Load() != 5 {
 		t.Fatalf("expected 5 deliveries, got %d", count.Load())
 	}
@@ -61,7 +61,7 @@ func TestMultipleSubscribers(t *testing.T) {
 
 func TestUnsubscribe(t *testing.T) {
 	bus := New()
-	defer bus.Close()
+	defer func() { _ = bus.Close() }()
 
 	var count atomic.Int32
 	id := Subscribe[testEvent](bus, "user.created", func(_ testEvent) error {
@@ -69,13 +69,13 @@ func TestUnsubscribe(t *testing.T) {
 		return nil
 	})
 
-	Publish(bus, "user.created", testEvent{Name: "dave"})
+	_ = Publish(bus, "user.created", testEvent{Name: "dave"})
 	if count.Load() != 1 {
 		t.Fatalf("expected 1 delivery, got %d", count.Load())
 	}
 
 	bus.Unsubscribe(id)
-	Publish(bus, "user.created", testEvent{Name: "eve"})
+	_ = Publish(bus, "user.created", testEvent{Name: "eve"})
 	if count.Load() != 1 {
 		t.Fatalf("expected still 1 delivery after unsub, got %d", count.Load())
 	}
@@ -83,7 +83,7 @@ func TestUnsubscribe(t *testing.T) {
 
 func TestPublishOnClosedBus(t *testing.T) {
 	bus := New()
-	bus.Close()
+	_ = bus.Close()
 
 	err := Publish(bus, "user.created", testEvent{Name: "fail"})
 	if err == nil {
@@ -96,7 +96,7 @@ func TestPublishOnClosedBus(t *testing.T) {
 
 func TestAsyncDelivery(t *testing.T) {
 	bus := New()
-	defer bus.Close()
+	defer func() { _ = bus.Close() }()
 
 	var received atomic.Int32
 	Subscribe[testEvent](bus, "user.created", func(_ testEvent) error {
@@ -104,7 +104,7 @@ func TestAsyncDelivery(t *testing.T) {
 		return nil
 	}, Async())
 
-	Publish(bus, "user.created", testEvent{Name: "async"})
+	_ = Publish(bus, "user.created", testEvent{Name: "async"})
 
 	// Wait for async delivery
 	deadline := time.After(2 * time.Second)
@@ -123,7 +123,7 @@ func TestAsyncDelivery(t *testing.T) {
 
 func TestTypeMismatchIgnored(t *testing.T) {
 	bus := New()
-	defer bus.Close()
+	defer func() { _ = bus.Close() }()
 
 	var called atomic.Bool
 	Subscribe[string](bus, "test", func(_ string) error {
@@ -131,7 +131,7 @@ func TestTypeMismatchIgnored(t *testing.T) {
 		return nil
 	})
 
-	Publish(bus, "test", 42)
+	_ = Publish(bus, "test", 42)
 	if called.Load() {
 		t.Fatal("handler should not be called for mismatched type")
 	}

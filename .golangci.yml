@@ -6,11 +6,9 @@ linters:
     - govet
     - staticcheck
     - unused
-    - gosimple
     - ineffassign
     - gocritic
     - revive
-    - gofmt
 
 linters-settings:
   gocritic:

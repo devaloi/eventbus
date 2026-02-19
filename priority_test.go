@@ -7,7 +7,7 @@ import (
 
 func TestPriorityOrdering(t *testing.T) {
 	bus := New()
-	defer bus.Close()
+	defer func() { _ = bus.Close() }()
 
 	var mu sync.Mutex
 	var order []string
@@ -33,7 +33,7 @@ func TestPriorityOrdering(t *testing.T) {
 		return nil
 	}, Priority(5))
 
-	Publish(bus, "test", testEvent{Name: "priority"})
+	_ = Publish(bus, "test", testEvent{Name: "priority"})
 
 	mu.Lock()
 	defer mu.Unlock()
@@ -48,7 +48,7 @@ func TestPriorityOrdering(t *testing.T) {
 
 func TestPriorityStability(t *testing.T) {
 	bus := New()
-	defer bus.Close()
+	defer func() { _ = bus.Close() }()
 
 	var mu sync.Mutex
 	var order []string
@@ -67,7 +67,7 @@ func TestPriorityStability(t *testing.T) {
 		return nil
 	}, Priority(5))
 
-	Publish(bus, "test", testEvent{Name: "stable"})
+	_ = Publish(bus, "test", testEvent{Name: "stable"})
 
 	mu.Lock()
 	defer mu.Unlock()
