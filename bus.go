@@ -77,6 +77,15 @@ func (b *EventBus) asyncWorker() {
 }
 
 func (b *EventBus) deliverOne(topic string, event any, s *subscriber) {
+	defer func() {
+		if r := recover(); r != nil {
+			b.addDeadLetter(topic, event, s.id, &ErrHandlerPanic{
+				Topic:        topic,
+				SubscriberID: s.id,
+				Value:        r,
+			})
+		}
+	}()
 	err := s.handler(topic, event)
 	if err != nil {
 		b.addDeadLetter(topic, event, s.id, err)
